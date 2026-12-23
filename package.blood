@@ -1,0 +1,4 @@
+Package {
+    name: "rizzbase"
+    src: "src"
+}

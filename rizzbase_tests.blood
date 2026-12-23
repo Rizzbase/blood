@@ -1,0 +1,29 @@
+namespace rizzbase
+
+test "brainrot round trip" {
+    let data: Vec<u8> = [0, 1, 15, 16, 127, 255]
+    assert decode_brainrot(encode_brainrot(data))? == data
+}
+
+test "seal and open exact V1 envelope" {
+    let salt: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    let nonce: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    let sealed = seal_with(std.bytes.of_str("hello"), "correct horse", salt, nonce)?
+    assert sealed == [82, 73, 90, 90, 1, 1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 35, 66, 45, 82, 86, 236, 85, 217, 162, 233, 52, 130, 224, 207, 23, 3, 108, 14, 154, 56, 244]
+    assert open_envelope(sealed, "correct horse")? == std.bytes.of_str("hello")
+    let wrong = try { open_envelope(sealed, "wrong")? }
+    assert wrong is .Err(Error.AuthenticationFailed)
+}
+
+test "database document flow in memory filesystem" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test } {
+        let db = Database.create("notes.rizz", "secret", "Notes")?
+        let lobby = db.create_lobby("main")?
+        db.insert(lobby, "one", std.json.Value.parse("{\"title\":\"first\"}")?)?
+        db.save()?
+        let reopened = Database.open("notes.rizz", "secret")?
+        assert reopened.project_name() == "Notes"
+        assert reopened.get(lobby, "one")?.data.encode() == "{\"title\":\"first\"}"
+        assert reopened.list(lobby)?.len() == 1
+    }
+}
