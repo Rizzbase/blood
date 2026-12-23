@@ -1,0 +1,6 @@
+.blood/
+.home/
+.tmp/
+.toolchain/
+*.rizz
+*.rizz.manifest.json
