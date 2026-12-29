@@ -32,7 +32,7 @@ test "brainrot invalid word is refused" {
     let refused: bool = try {
         let _ = decode_brainrot("rizz bogus")?
         false
-    } catch { _ => true }
+    } catch { Error.InvalidFormat { .. } => true, _ => ? }
     assert refused
 }
 
@@ -40,7 +40,7 @@ test "brainrot odd word count is refused" {
     let refused: bool = try {
         let _ = decode_brainrot("rizz rizz bet")?
         false
-    } catch { _ => true }
+    } catch { Error.InvalidFormat { .. } => true, _ => ? }
     assert refused
 }
 
@@ -50,14 +50,14 @@ test "seal refuses wrong salt and nonce sizes" {
     let refused_salt: bool = try {
         let _ = seal_with(std.bytes.of_str("hello"), "correct horse", short_salt, nonce)?
         false
-    } catch { _ => true }
+    } catch { Error.InvalidArgument { .. } => true, _ => ? }
     assert refused_salt
     let salt: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     let short_nonce: Vec<u8> = [1, 2, 3]
     let refused_nonce: bool = try {
         let _ = seal_with(std.bytes.of_str("hello"), "correct horse", salt, short_nonce)?
         false
-    } catch { _ => true }
+    } catch { Error.InvalidArgument { .. } => true, _ => ? }
     assert refused_nonce
 }
 
@@ -66,7 +66,7 @@ test "open refuses truncated and headerless envelopes" {
     let refused_truncated: bool = try {
         let _ = open_envelope(truncated, "correct horse")?
         false
-    } catch { _ => true }
+    } catch { Error.InvalidFormat { .. } => true, _ => ? }
     assert refused_truncated
     let salt: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     let nonce: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
@@ -75,7 +75,7 @@ test "open refuses truncated and headerless envelopes" {
     let refused_header: bool = try {
         let _ = open_envelope(sealed, "correct horse")?
         false
-    } catch { _ => true }
+    } catch { Error.InvalidFormat { .. } => true, _ => ? }
     assert refused_header
 }
 
@@ -96,7 +96,7 @@ test "tampered header fails authentication" {
     let refused: bool = try {
         let _ = open_envelope(sealed, "correct horse")?
         false
-    } catch { _ => true }
+    } catch { Error.AuthenticationFailed => true, _ => ? }
     assert refused
 }
 
@@ -109,7 +109,7 @@ test "document lifecycle put list delete" {
         let duplicate_refused: bool = try {
             db.insert(lobby, "a", std.json.Value.parse("{\"n\":9}")?)?
             false
-        } catch { _ => true }
+        } catch { Error.AlreadyExists { .. } => true, _ => ? }
         assert duplicate_refused
         db.put(lobby, "a", std.json.Value.parse("{\"n\":10}")?)?
         assert db.get(lobby, "a")?.data.encode() == "{\"n\":10}"
@@ -122,7 +122,7 @@ test "document lifecycle put list delete" {
         let missing_refused: bool = try {
             let _ = db.get(lobby, "a")?
             false
-        } catch { _ => true }
+        } catch { Error.NotFound { .. } => true, _ => ? }
         assert missing_refused
         db.save()?
         let reopened = Database.open("notes.rizz", "secret")?
@@ -137,7 +137,7 @@ test "wrong passphrase cannot open database" {
         let refused: bool = try {
             let _ = Database.open("notes.rizz", "wrong")?
             false
-        } catch { _ => true }
+        } catch { Error.AuthenticationFailed => true, _ => ? }
         assert refused
     }
 }
@@ -147,12 +147,12 @@ test "create refuses bad path and empty passphrase" {
         let bad_path: bool = try {
             let _ = Database.create("notes.txt", "secret", "Notes")?
             false
-        } catch { _ => true }
+        } catch { Error.InvalidArgument { .. } => true, _ => ? }
         assert bad_path
         let empty_pass: bool = try {
             let _ = Database.create("notes.rizz", "", "Notes")?
             false
-        } catch { _ => true }
+        } catch { Error.InvalidArgument { .. } => true, _ => ? }
         assert empty_pass
     }
 }
@@ -168,7 +168,7 @@ test "delete lobby removes its documents" {
         let refused: bool = try {
             let _ = db.get(lobby, "one")?
             false
-        } catch { _ => true }
+        } catch { Error.NotFound { .. } => true, _ => ? }
         assert refused
     }
 }
