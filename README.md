@@ -1,5 +1,7 @@
 # Rizzbase for Blood
 
+[![Listed on Built with Blood](https://builtwithblood.com/badge/Rizzbase/blood)](https://builtwithblood.com/p/Rizzbase/blood)
+
 Build your backend. Own your database.
 
 Experimental eighth Rizzbase SDK, for the Blood programming language. One encrypted `.rizz` file on the device. No server, no account.
