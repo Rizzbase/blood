@@ -1,11 +1,25 @@
 namespace app
 
+// Full document flow in one file: create, insert, put, list, save,
+// reopen, mirror. Run it in a Blood project that depends on this SDK.
+// The passphrase here is a demo value. Real apps take it from the user
+// and never hard code it.
 pub fn main() -> u8 needs { std.sys.Host } {
     provide { std.sys.Host } {
         let db = rizzbase.Database.create("notes.rizz", "correct horse", "Notes")?
         let lobby = db.create_lobby("main")?
-        db.insert(lobby, "one", std.json.Value.parse("{\"title\":\"first\"}")?)?
+        db.insert(lobby, "one", std.json.Value.parse("{\"title\":\"first\",\"done\":false}")?)?
+        db.insert(lobby, "two", std.json.Value.parse("{\"title\":\"second\",\"done\":true}")?)?
+        db.put(lobby, "one", std.json.Value.parse("{\"title\":\"first\",\"done\":true}")?)?
         db.save()?
+
+        let reopened = rizzbase.Database.open("notes.rizz", "correct horse")?
+        let documents = reopened.list(lobby)?
+        assert documents.len() == 2
+        assert reopened.get(lobby, "one")?.data.encode() == "{\"title\":\"first\",\"done\":true}"
+
+        let manifest = reopened.write_mirror("notes-mirror.rizz")?
+        assert rizzbase.verify_mirror("notes-mirror.rizz", manifest)
     }
     0
 }
