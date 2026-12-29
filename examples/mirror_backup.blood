@@ -1,0 +1,16 @@
+namespace mirror_backup
+
+// Mirror backup with a manifest. The mirror is the same sealed file,
+// and the manifest carries its SHA 256, size and record counts so a
+// restore can prove the copy is intact before opening it.
+pub fn main() -> u8 needs { std.sys.Host } {
+    provide { std.sys.Host } {
+        let db = rizzbase.Database.open("notes.rizz", "correct horse")?
+        let manifest = db.write_mirror("notes-mirror.rizz")?
+        assert rizzbase.verify_mirror("notes-mirror.rizz", manifest)
+        let read_back = rizzbase.read_mirror_manifest("notes-mirror.rizz")?
+        assert read_back.sha256_hex == manifest.sha256_hex
+        assert read_back.document_count == manifest.document_count
+    }
+    0
+}

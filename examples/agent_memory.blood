@@ -1,0 +1,16 @@
+namespace agent_memory
+
+// Agent memory that never phones home. An AI agent stores its working
+// notes in one encrypted file under the owner passphrase. The cloud,
+// if one is used at all, only ever holds the sealed bytes.
+pub fn main() -> u8 needs { std.sys.Host } {
+    provide { std.sys.Host } {
+        let db = rizzbase.Database.create("agent-memory.rizz", "owner passphrase", "Agent Memory")?
+        let lobby = db.create_lobby("sessions")?
+        db.insert(lobby, "session-1", std.json.Value.parse("{\"summary\":\"hotel route planned\",\"open\":[\"deposit follow up\"]}")?)?
+        db.save()?
+        let sealed = db.export_sealed_bytes()?
+        assert sealed.len() > 52
+    }
+    0
+}
