@@ -1,0 +1,212 @@
+namespace rizzbase
+
+// Proof pack tests. Every test here uses only the public API and the
+// in memory services, so the suite runs with no disk, no network and
+// no real clock. Failure cases assert refusal, never silent recovery.
+
+test "brainrot known encoding" {
+    let data: Vec<u8> = [0, 255]
+    assert encode_brainrot(data) == "rizz rizz bet bet\n"
+    assert decode_brainrot("rizz rizz bet bet")? == data
+}
+
+test "brainrot every byte value round trips" {
+    let data: Vec<u8> = []
+    for i in 0..256 {
+        data.push(i.to_u8())
+    }
+    assert decode_brainrot(encode_brainrot(data))? == data
+}
+
+test "brainrot empty input" {
+    let data: Vec<u8> = []
+    assert decode_brainrot(encode_brainrot(data))? == data
+}
+
+test "brainrot extra spaces are tolerated" {
+    let data: Vec<u8> = [0, 255]
+    assert decode_brainrot("rizz  rizz   bet bet")? == data
+}
+
+test "brainrot invalid word is refused" {
+    let refused: bool = try {
+        let _ = decode_brainrot("rizz bogus")?
+        false
+    } catch { _ => true }
+    assert refused
+}
+
+test "brainrot odd word count is refused" {
+    let refused: bool = try {
+        let _ = decode_brainrot("rizz rizz bet")?
+        false
+    } catch { _ => true }
+    assert refused
+}
+
+test "seal refuses wrong salt and nonce sizes" {
+    let short_salt: Vec<u8> = [1, 2, 3]
+    let nonce: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    let refused_salt: bool = try {
+        let _ = seal_with(std.bytes.of_str("hello"), "correct horse", short_salt, nonce)?
+        false
+    } catch { _ => true }
+    assert refused_salt
+    let salt: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    let short_nonce: Vec<u8> = [1, 2, 3]
+    let refused_nonce: bool = try {
+        let _ = seal_with(std.bytes.of_str("hello"), "correct horse", salt, short_nonce)?
+        false
+    } catch { _ => true }
+    assert refused_nonce
+}
+
+test "open refuses truncated and headerless envelopes" {
+    let truncated: Vec<u8> = [82, 73, 90, 90, 1, 1, 0, 0]
+    let refused_truncated: bool = try {
+        let _ = open_envelope(truncated, "correct horse")?
+        false
+    } catch { _ => true }
+    assert refused_truncated
+    let salt: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    let nonce: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    let sealed = seal_with(std.bytes.of_str("hello"), "correct horse", salt, nonce)?
+    sealed[0] = 0
+    let refused_header: bool = try {
+        let _ = open_envelope(sealed, "correct horse")?
+        false
+    } catch { _ => true }
+    assert refused_header
+}
+
+test "tampered ciphertext fails authentication" {
+    let salt: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    let nonce: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    let sealed = seal_with(std.bytes.of_str("hello"), "correct horse", salt, nonce)?
+    sealed[40] = sealed[40] ^ 1
+    let result = try { open_envelope(sealed, "correct horse")? }
+    assert result is .Err(Error.AuthenticationFailed)
+}
+
+test "tampered header fails authentication" {
+    let salt: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    let nonce: Vec<u8> = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    let sealed = seal_with(std.bytes.of_str("hello"), "correct horse", salt, nonce)?
+    sealed[8] = sealed[8] ^ 1
+    let refused: bool = try {
+        let _ = open_envelope(sealed, "correct horse")?
+        false
+    } catch { _ => true }
+    assert refused
+}
+
+test "document lifecycle put list delete" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test } {
+        let db = Database.create("notes.rizz", "secret", "Notes")?
+        let lobby = db.create_lobby("main")?
+        db.insert(lobby, "b", std.json.Value.parse("{\"n\":2}")?)?
+        db.insert(lobby, "a", std.json.Value.parse("{\"n\":1}")?)?
+        let duplicate_refused: bool = try {
+            db.insert(lobby, "a", std.json.Value.parse("{\"n\":9}")?)?
+            false
+        } catch { _ => true }
+        assert duplicate_refused
+        db.put(lobby, "a", std.json.Value.parse("{\"n\":10}")?)?
+        assert db.get(lobby, "a")?.data.encode() == "{\"n\":10}"
+        let listed = db.list(lobby)?
+        assert listed.len() == 2
+        assert listed[0].id == "a"
+        assert listed[1].id == "b"
+        db.delete(lobby, "a")?
+        assert db.list(lobby)?.len() == 1
+        let missing_refused: bool = try {
+            let _ = db.get(lobby, "a")?
+            false
+        } catch { _ => true }
+        assert missing_refused
+        db.save()?
+        let reopened = Database.open("notes.rizz", "secret")?
+        assert reopened.list(lobby)?.len() == 1
+    }
+}
+
+test "wrong passphrase cannot open database" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test } {
+        let db = Database.create("notes.rizz", "secret", "Notes")?
+        db.save()?
+        let refused: bool = try {
+            let _ = Database.open("notes.rizz", "wrong")?
+            false
+        } catch { _ => true }
+        assert refused
+    }
+}
+
+test "create refuses bad path and empty passphrase" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test } {
+        let bad_path: bool = try {
+            let _ = Database.create("notes.txt", "secret", "Notes")?
+            false
+        } catch { _ => true }
+        assert bad_path
+        let empty_pass: bool = try {
+            let _ = Database.create("notes.rizz", "", "Notes")?
+            false
+        } catch { _ => true }
+        assert empty_pass
+    }
+}
+
+test "delete lobby removes its documents" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test } {
+        let db = Database.create("notes.rizz", "secret", "Notes")?
+        let lobby = db.create_lobby("main")?
+        db.insert(lobby, "one", std.json.Value.parse("{\"title\":\"first\"}")?)?
+        assert db.list_lobbies().len() == 1
+        db.delete_lobby(lobby)?
+        assert db.list_lobbies().len() == 0
+        let refused: bool = try {
+            let _ = db.get(lobby, "one")?
+            false
+        } catch { _ => true }
+        assert refused
+    }
+}
+
+test "sealed export and import round trip" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test } {
+        let db = Database.create("notes.rizz", "secret", "Notes")?
+        let lobby = db.create_lobby("main")?
+        db.insert(lobby, "one", std.json.Value.parse("{\"title\":\"first\"}")?)?
+        let bytes = db.export_sealed_bytes()?
+        import_sealed_bytes(bytes, "copy.rizz")?
+        let reopened = Database.open("copy.rizz", "secret")?
+        assert reopened.project_name() == "Notes"
+        assert reopened.get(lobby, "one")?.data.encode() == "{\"title\":\"first\"}"
+    }
+}
+
+test "mirror manifest verifies and detects mismatch" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test } {
+        let db = Database.create("notes.rizz", "secret", "Notes")?
+        let lobby = db.create_lobby("main")?
+        db.insert(lobby, "one", std.json.Value.parse("{\"title\":\"first\"}")?)?
+        let manifest = db.write_mirror("mirror.rizz")?
+        assert manifest.project_name == "Notes"
+        assert manifest.lobby_count == 1
+        assert manifest.document_count == 1
+        assert verify_mirror("mirror.rizz", manifest)
+        let read_back = read_mirror_manifest("mirror.rizz")?
+        assert read_back.sha256_hex == manifest.sha256_hex
+        assert read_back.file_bytes == manifest.file_bytes
+        let wrong = MirrorManifest {
+            project_name: manifest.project_name,
+            created_at: manifest.created_at,
+            file_bytes: manifest.file_bytes,
+            sha256_hex: "0000000000000000000000000000000000000000000000000000000000000000",
+            lobby_count: manifest.lobby_count,
+            document_count: manifest.document_count,
+        }
+        assert !verify_mirror("mirror.rizz", wrong)
+    }
+}
