@@ -1,0 +1,49 @@
+{
+  "format": "rizzbase-v1",
+  "kdf": "PBKDF2-HMAC-SHA256",
+  "iterations": 600000,
+  "cipher": "AES-256-GCM",
+  "headerBytes": 36,
+  "saltHex": "000102030405060708090a0b0c0d0e0f",
+  "nonceHex": "000102030405060708090a0b",
+  "brainrot": [
+    {
+      "bytesHex": "00ff",
+      "text": "rizz rizz bet bet\n"
+    },
+    {
+      "bytesHex": "52495a5a",
+      "text": "aura gyatt ohio sus aura based aura based\n"
+    }
+  ],
+  "envelopes": [
+    {
+      "name": "hello",
+      "plaintextUtf8": "hello",
+      "passphrase": "correct horse",
+      "envelopeHex": "52495a5a01010000000102030405060708090a0b0c0d0e0f000102030405060708090a0b23422d5256ec55d9a2e93482e0cf17036c0e9a38f4",
+      "brainrot": "aura gyatt ohio sus aura based aura based rizz skibidi rizz skibidi rizz rizz rizz rizz rizz rizz rizz skibidi rizz gyatt rizz sigma rizz ohio rizz aura rizz delulu rizz bussin rizz yeet rizz sus rizz based rizz slay rizz drip rizz mewing rizz goated rizz bet rizz rizz rizz skibidi rizz gyatt rizz sigma rizz ohio rizz aura rizz delulu rizz bussin rizz yeet rizz sus rizz based rizz slay gyatt sigma ohio gyatt gyatt mewing aura gyatt aura delulu goated drip aura aura mewing sus based gyatt goated sus sigma ohio yeet gyatt goated rizz drip bet skibidi bussin rizz sigma delulu drip rizz goated sus based sigma yeet bet ohio\n"
+    },
+    {
+      "name": "empty",
+      "plaintextUtf8": "",
+      "passphrase": "correct horse",
+      "envelopeHex": "52495a5a01010000000102030405060708090a0b0c0d0e0f000102030405060708090a0b3ff67587ea74b813a3ca56dec9431f14",
+      "brainrot": "aura gyatt ohio sus aura based aura based rizz skibidi rizz skibidi rizz rizz rizz rizz rizz rizz rizz skibidi rizz gyatt rizz sigma rizz ohio rizz aura rizz delulu rizz bussin rizz yeet rizz sus rizz based rizz slay rizz drip rizz mewing rizz goated rizz bet rizz rizz rizz skibidi rizz gyatt rizz sigma rizz ohio rizz aura rizz delulu rizz bussin rizz yeet rizz sus rizz based rizz slay sigma bet bet delulu bussin aura yeet bussin goated based bussin ohio slay yeet skibidi sigma based sigma drip based aura delulu mewing goated drip sus ohio sigma skibidi bet skibidi ohio\n"
+    },
+    {
+      "name": "project document",
+      "plaintextUtf8": "{\"version\":1,\"name\":\"Notes\",\"createdAt\":\"2026-12-29T00:00:00Z\",\"lobbies\":{}}",
+      "passphrase": "correct horse battery staple",
+      "envelopeHex": "52495a5a01010000000102030405060708090a0b0c0d0e0f000102030405060708090a0b75e4fee403c755e3820bbd72909fe6dc88fc9f11fc04e8405b750509b515972988527cbb90147e2a6956d0a7760737bac9fbbe6b30496fc779bc3129e9dd1b05f946df09a5c6c521ed9a49de79a7bc9cebcdc4cd70d150cf2d7fac95",
+      "brainrot": "aura gyatt ohio sus aura based aura based rizz skibidi rizz skibidi rizz rizz rizz rizz rizz rizz rizz skibidi rizz gyatt rizz sigma rizz ohio rizz aura rizz delulu rizz bussin rizz yeet rizz sus rizz based rizz slay rizz drip rizz mewing rizz goated rizz bet rizz rizz rizz skibidi rizz gyatt rizz sigma rizz ohio rizz aura rizz delulu rizz bussin rizz yeet rizz sus rizz based rizz slay bussin aura goated ohio bet goated goated ohio rizz sigma drip bussin aura aura goated sigma yeet gyatt rizz slay slay mewing bussin gyatt sus rizz sus bet goated delulu mewing drip yeet yeet bet drip sus bet skibidi skibidi bet drip rizz ohio goated yeet ohio rizz aura slay bussin aura rizz aura rizz sus slay aura skibidi aura sus bussin gyatt sus yeet yeet aura gyatt bussin drip slay slay sus rizz skibidi ohio bussin goated gyatt based delulu sus aura delulu mewing rizz based bussin bussin delulu rizz bussin sigma bussin slay based drip sus bet slay slay goated delulu slay sigma rizz ohio sus delulu bet drip bussin bussin sus slay drip sigma skibidi gyatt sus goated sus mewing mewing skibidi slay rizz aura bet sus ohio delulu mewing bet rizz sus based aura drip delulu drip aura gyatt skibidi goated mewing sus based ohio sus mewing goated bussin sus based bussin slay drip sus drip goated slay drip mewing drip ohio drip mewing bussin rizz mewing skibidi aura rizz drip bet gyatt mewing bussin bet based drip sus aura\n"
+    },
+    {
+      "name": "unicode",
+      "plaintextUtf8": "Yola ₦200,000 — café",
+      "passphrase": "päss phrase",
+      "envelopeHex": "52495a5a01010000000102030405060708090a0b0c0d0e0f000102030405060708090a0b34a4d35fb1b3c8750a21eb2cf39c61dbead463b30bc1238f66c9fed7b7965d54fddc80909c507eeb80",
+      "brainrot": "aura gyatt ohio sus aura based aura based rizz skibidi rizz skibidi rizz rizz rizz rizz rizz rizz rizz skibidi rizz gyatt rizz sigma rizz ohio rizz aura rizz delulu rizz bussin rizz yeet rizz sus rizz based rizz slay rizz drip rizz mewing rizz goated rizz bet rizz rizz rizz skibidi rizz gyatt rizz sigma rizz ohio rizz aura rizz delulu rizz bussin rizz yeet rizz sus rizz based rizz slay sigma ohio based ohio mewing sigma aura bet slay skibidi slay sigma drip yeet bussin aura rizz based gyatt skibidi goated slay gyatt drip bet sigma sus drip delulu skibidi mewing slay goated based mewing ohio delulu sigma slay sigma rizz slay drip skibidi gyatt sigma yeet bet delulu delulu drip sus bet goated mewing bussin slay bussin sus delulu aura mewing aura ohio bet mewing mewing drip yeet rizz sus rizz sus drip aura rizz bussin goated goated slay yeet rizz\n"
+    }
+  ]
+}
